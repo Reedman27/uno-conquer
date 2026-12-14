@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNO-CONQUER (html edition) (still bad)</title>
+<!-- uno-conquer.html
+     this is licensed under the UNO REVERSE PUBLIC LICENSE (see LICENSE) which means
+     technically ur browser is now licensed under it too. not my problem lol
+     same game as uno-conquer.py but in a web page from 1999. no frameworks. barely a framework of mind -->
+<style>
+body{background:#000080 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ctext x='8' y='28' font-size='20'%3E%E2%AD%90%3C/text%3E%3C/svg%3E");color:#ffff00;font-family:"Comic Sans MS","Comic Sans",cursive;margin:0;padding:10px}
+#box{background:#c0c0c0;color:#000;border:4px outset #fff;max-width:820px;margin:0 auto;padding:10px}
+h1{font-family:Impact,"Arial Black",sans-serif;color:#ff00ff;text-shadow:3px 3px #00ffff;text-align:center;font-size:42px;margin:6px 0}
+.blink{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{visibility:hidden}}
+.marq{overflow:hidden;white-space:nowrap;background:#000;color:#0f0;font-family:"Courier New",monospace;padding:3px;border:2px inset #fff}
+.marq span{display:inline-block;padding-left:100%;animation:marq 18s linear infinite}
+@keyframes marq{to{transform:translateX(-100%)}}
+#log{background:#000;color:#0f0;font-family:"Courier New",monospace;font-size:14px;height:300px;overflow-y:auto;padding:6px;border:3px inset #fff;white-space:pre-wrap}
+#log .bad{color:#ff5555}#log .good{color:#55ff55}#log .news{color:#ffff55}#log .uno{color:#ff55ff;font-weight:bold}
+table{border-collapse:collapse;width:100%;background:#fff}
+td,th{border:2px ridge #808080;padding:2px 5px;font-size:13px}
+th{background:#000080;color:#fff}
+tr.me{background:#ffff99}
+button{font-family:inherit;font-size:14px;margin:2px;cursor:pointer}
+select,input{font-family:inherit;font-size:14px}
+.row{margin:6px 0}
+.counter{font-family:"Courier New",monospace;background:#000;color:#f00;padding:1px 4px;border:2px inset #888}
+small{color:#333}
+a{color:#0000ee}
+</style>
+</head>
+<body>
+<div id="box">
+<h1>UNO-CONQUER</h1>
+<center><b class="blink" style="color:#f00">!!! HTML EDITION !!!</b> &nbsp;<small>(old jank version, still missing like 15 features from the real game)</small></center>
+<div class="marq"><span>WELCOME TO UNO-CONQUER ★ now with uno reverse cards, nukes, a goose, and betrayal ★ best viewed in netscape navigator 4 at 800x600 ★ this site is under construction forever ★ the goose is watching ★</span></div>
+<div id="app"></div>
+<hr>
+<center><small>you are visitor number <span class="counter" id="ctr">000000</span> &nbsp;·&nbsp; made by Reedman27 &nbsp;·&nbsp;
+<a href="https://github.com/Reedman27/World-conquer" target="_blank" rel="noopener">go play the real one instead</a> &nbsp;·&nbsp;
+<a href="https://github.com/Reedman27/uno-conquer" target="_blank" rel="noopener">source</a></small></center>
+</div>
+<script>
+//the visitor counter is fake. it was always fake
+document.getElementById("ctr").textContent=String(Math.floor(Math.random()*999999)).padStart(6,"0");
+
+var DATA={"usa":["US",500,50],"canada":["CA",300,20],"mexico":["MX",250,15],"china":["CN",600,80],
+"russia":["RU",550,70],"france":["FR",280,25],"germany":["DE",300,30],"japan":["JP",320,35],
+"brazil":["BR",270,20],"india":["IN",290,25],"uk":["UK",310,28],"australia":["AU",260,18],
+"sealand":["SL",3,1],"antarctica":["AQ",40,0]};
+//sealand is a real place look it up. antarctica is just penguins
+
+//stuff that happens to random countries. goose is the main villain of this game
+var EVENTS=[["a goose stole ",10," money from "],["a hurricane ate ",30," money from "],
+["someone found ",25," money in the couch in "],["oil was discovered (it was soup) in ",-5," money, "],
+["the army of ",0," went on strike in "]];
+
+var countries,player,turn,maxturns=30,gotnuked,over;
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function log(t,cls){var l=document.getElementById("log");if(!l)return;var p=document.createElement("div");if(cls)p.className=cls;p.textContent=t;l.appendChild(p);l.scrollTop=l.scrollHeight}
+function choice(a){return a[Math.floor(Math.random()*a.length)]}
+function alive(){var r=[];for(var k in countries)r.push(countries[k]);return r}
+
+function country(nm,sh,army,money){
+	var s={};
+	s.nm=nm;s.sh=sh;s.army=army;s.money=money;
+	s.allies=[];s.dead=false;
+	s.uno=1; //everyone gets ONE uno reverse card. use it wisely (u wont)
+	s.nukes=0;s.ai=true;
+	return s;
+}
+
+//the player picks this checkbox in advance because popups are scary
+function playerWantsUno(){var b=document.getElementById("autouno");return b?b.checked==true:true}
+
+function attack(s,other){
+	var myp=s.army*(0.7+Math.random()*0.6);
+	var op=other.army*(0.7+Math.random()*0.6);
+	log(s.nm+" attacks "+other.nm+"!!");
+	log("my power "+Math.floor(myp));
+	log("their power "+Math.floor(op));
+	var won=myp>op;
+	//the loser can play an uno reverse card to flip the whole battle
+	if(won==true && other.uno>0){
+		var play=other.ai==true ? Math.random()<0.5 : playerWantsUno();
+		if(play==true){
+			other.uno=other.uno-1;
+			log(other.nm+" PLAYS AN UNO REVERSE CARD. battle result is now reversed. no u","uno");
+			won=false;
+		}
+	}else if(won==false && s.uno>0 && s.ai==false && playerWantsUno()){
+		s.uno=s.uno-1;
+		log("UNO REVERSE. "+other.nm+" is now the loser. this is how wars work","uno");
+		won=true;
+	}
+	if(won==true){
+		log(s.nm+" WINS. takes everything",s===player?"good":(other===player?"bad":""));
+		s.money=s.money+other.money;
+		s.army=s.army+Math.floor(other.army/2);
+		s.uno=s.uno+other.uno; //u also get their uno cards
+		s.nukes=s.nukes+other.nukes;
+		other.dead=true;
+		return true;
+	}else{
+		log(s.nm+" loses lol",s===player?"bad":"");
+		s.army=Math.floor(s.army*0.8);
+		return false;
+	}
+}
+
+function build(s,n){
+	if(n<0){log("u cant build negative soldiers. nice try");return}
+	var cost=n*2;
+	if(cost>s.money){log("cant afford it");return}
+	s.money=s.money-cost;
+	s.army=s.army+n;
+}
+
+function merge(s,other){
+	var c=country(s.nm+"-"+other.nm,s.sh+other.sh,s.army+other.army,s.money+other.money);
+	c.uno=s.uno+other.uno;c.nukes=s.nukes+other.nukes;c.ai=s.ai;
+	return c;
+}
+
+function kill(c){
+	//removes a country. also removes it from everyones ally list because v2 is professional now
+	c.dead=true;
+	delete countries[c.nm];
+	for(var k in countries){var i=countries[k].allies.indexOf(c.nm);if(i>=0)countries[k].allies.splice(i,1)}
+}
+
+function getc(n){
+	n=String(n||"").trim().toLowerCase();
+	if(n in countries)return countries[n];
+	for(var k in countries){if(countries[k].sh.toLowerCase()==n)return countries[k]}
+	return null;
+}
+
+/* ===== screens ===== */
+
+function setupScreen(){
+	over=false;
+	countries={};
+	for(var k in DATA){var v=DATA[k];countries[k]=country(k,v[0],v[1],v[2])}
+	var opts="";
+	for(var k in countries){var c=countries[k];opts+='<option value="'+esc(k)+'">'+esc(k)+" ("+esc(c.sh)+") army="+c.army+" money="+c.money+"</option>"}
+	document.getElementById("app").innerHTML=
+	'<div class="row">difficulty? <select id="diff"><option>easy</option><option>hard</option></select> <small>(this doesnt do anything)</small></div>'+
+	'<div class="row">pick your country: <select id="pick">'+opts+'</select> <button id="go">START (no refunds)</button></div>'+
+	'<p><small>how to play: click the buttons. the buttons do things. good luck. survive 30 turns, or be the last country standing.</small></p>';
+	document.getElementById("go").onclick=function(){
+		var d=document.getElementById("diff").value;
+		player=getc(document.getElementById("pick").value);
+		player.ai=false;
+		turn=1;gotnuked=0;
+		gameScreen();
+		log("ok "+d+" mode selected (this doesnt do anything)");
+		if(player.nm=="sealand")log("u picked sealand. respect. good luck","good");
+		startTurn();
+	};
+}
+
+function gameScreen(){
+	document.getElementById("app").innerHTML=
+	'<div class="row" id="stats"></div>'+
+	'<div class="row">target: <select id="targ"></select> &nbsp; amount: <input id="amt" type="number" value="10" style="width:80px"> '+
+	'<label><input type="checkbox" id="autouno" checked> play my uno card when im losing</label></div>'+
+	'<div class="row" id="btns"></div>'+
+	'<div id="log"></div>'+
+	'<h3 style="margin:8px 0 4px">the world (status)</h3><div id="world"></div>';
+	var acts=["attack","build","ally","merge","nuke","spy","tax","pray","status","save","help","exit"];
+	var h="";
+	for(var i=0;i<acts.length;i++)h+='<button data-a="'+acts[i]+'">'+acts[i]+"</button>";
+	document.getElementById("btns").innerHTML=h;
+	var bs=document.querySelectorAll("#btns button");
+	for(var j=0;j<bs.length;j++){bs[j].onclick=function(){doTurn(this.getAttribute("data-a"))}}
+}
+
+function render(){
+	if(over)return;
+	document.getElementById("stats").innerHTML="<b>"+esc(player.nm)+"</b> army:"+player.army+" money:"+player.money+
+		" uno cards:"+player.uno+" nukes:"+player.nukes+" &nbsp; <b>turn "+turn+"/"+maxturns+"</b>"+
+		(player.allies.length?"<br>allies (for now): "+esc(player.allies.join(",")):"");
+	var sel=document.getElementById("targ"),old=sel.value,o="";
+	for(var k in countries){if(countries[k]!==player)o+='<option value="'+esc(k)+'">'+esc(k)+"</option>"}
+	sel.innerHTML=o;if(old && getc(old) && getc(old)!==player)sel.value=old;
+	var t="<table><tr><th>country</th><th>army</th><th>money</th><th>uno</th><th>nukes</th></tr>";
+	for(var k in countries){var c=countries[k];t+='<tr class="'+(c===player?"me":"")+'"><td>'+esc(c.nm)+" ("+esc(c.sh)+")</td><td>"+c.army+"</td><td>"+c.money+"</td><td>"+c.uno+"</td><td>"+c.nukes+"</td></tr>"}
+	document.getElementById("world").innerHTML=t+"</table>";
+}
+
+/* ===== the game loop, if u can call it that ===== */
+
+function startTurn(){
+	log("");
+	log("--turn "+turn+"/"+maxturns+"--");
+	if(player.dead==true){endGame("u got conquered lol game over");return}
+	if(alive().length==1){endGame("everyone else is gone. u won i guess. there is no trophy");return}
+	//income, everyone gets some money every turn, no upkeep no nothing
+	for(var k in countries){var c=countries[k];c.money=c.money+Math.floor(c.money*0.1)+5}
+	//random event. 1 in 3 chance something dumb happens
+	if(Math.random()<0.33){
+		var e=choice(EVENTS),vic=choice(alive());
+		if(e[1]==0){log("NEWS: "+e[0]+vic.nm+" "+e[2]+"protest. they lost 10% of their army","news");vic.army=Math.floor(vic.army*0.9)}
+		else{
+			log("NEWS: "+e[0]+Math.abs(e[1])+e[2]+vic.nm,"news");
+			if(e[0].indexOf("someone found")==0)vic.money=vic.money+e[1];
+			else vic.money=Math.max(0,vic.money-Math.abs(e[1]));
+		}
+	}
+	render();
+}
+
+function doTurn(act){
+	if(over)return;
+	var targ=getc(document.getElementById("targ").value);
+	var amt=parseInt(document.getElementById("amt").value,10);
+	if(isNaN(amt))amt=0;
+	log("> "+act+(["attack","ally","merge","nuke","spy"].indexOf(act)>=0&&targ?" "+targ.nm:"")+(act=="build"?" "+amt:""));
+
+	if(act=="exit"){endGame("rage quit");return}
+	else if(act=="help"){log("help: click the words. the words do things. good luck");log("(this used up ur turn btw)")}
+	else if(act=="status"){log("the status is in the table below. it was always there. turn wasted")}
+	else if(act=="build"){build(player,amt)}
+	else if(act=="attack"){
+		if(targ==null||targ==player){log("bad target, wasted turn")}
+		else{
+			var won=attack(player,targ);
+			if(won==true)kill(targ);
+			else if(targ.dead==false&&Math.random()<0.3){
+				log(targ.nm+" is mad and attacks u back","bad");
+				if(attack(targ,player)==true)kill(player);
+			}
+		}
+	}
+	else if(act=="ally"){
+		if(targ==null||targ==player)log("bad target");
+		else if(player.allies.indexOf(targ.nm)>=0)log("ur already allies. calm down");
+		else{
+			//no actual accept/reject logic, they just always say yes, no AI decision at all
+			player.allies.push(targ.nm);targ.allies.push(player.nm);
+			log("ok now allies i guess. they promise not to attack u (they might attack u)");
+		}
+	}
+	else if(act=="merge"){
+		if(player.allies.length==0)log("no allies to merge with");
+		else if(targ==null||player.allies.indexOf(targ.nm)<0)log("bad ally name (pick an ally in the target box)");
+		else{
+			var newc=merge(player,targ),oldp=player;
+			kill(oldp);kill(targ);
+			oldp.dead=false; //we didnt actually die we just became a hyphen
+			countries[newc.nm]=newc;player=newc;
+			log("u are now "+newc.nm+". very official","good");
+		}
+	}
+	else if(act=="nuke"){
+		if(player.nukes==0){
+			if(player.money>=100){player.money=player.money-100;player.nukes=player.nukes+1;log("u bought a nuke for 100 money. it came with no instructions. click nuke again to use it")}
+			else log("nukes cost 100 money. u are broke");
+		}else if(targ==null||targ==player){log("bad target. the nuke is still in the box")}
+		else{
+			player.nukes=player.nukes-1;
+			//quality control is not a feature of this game
+			if(Math.random()<0.25){
+				log("the nuke was installed backwards. it hit u instead. uno reverse","bad");
+				player.army=Math.floor(player.army/2);player.money=Math.floor(player.money/2);gotnuked++;
+			}else{
+				log("BOOM. "+targ.nm+" lost most of their stuff","good");
+				targ.army=Math.floor(targ.army/4);targ.money=Math.floor(targ.money/4);
+			}
+			//nobody cares about nukes in this game. that is a missing feature
+		}
+	}
+	else if(act=="spy"){
+		if(targ==null||targ==player)log("ur spy got lost");
+		else{
+			//the spy lies half the time. the spy is also paid in exposure
+			if(Math.random()<0.5)log("spy report: "+targ.nm+" army="+targ.army+" money="+targ.money);
+			else log("spy report: "+targ.nm+" army="+(1+Math.floor(Math.random()*999))+" money="+(1+Math.floor(Math.random()*999)));
+			log("(the spy may or may not be lying)");
+		}
+	}
+	else if(act=="tax"){
+		log("u taxed everyone. money doubled");player.money=player.money*2;
+		if(Math.random()<0.3){log("the people revolted. half the army quit","bad");player.army=Math.floor(player.army/2)}
+	}
+	else if(act=="pray"){
+		var r=Math.random();
+		if(r<0.2){log("it worked?? +50 money","good");player.money=player.money+50}
+		else if(r<0.3){log("u got an extra uno reverse card from the sky","uno");player.uno=player.uno+1}
+		else if(r<0.4){log("the goose heard u. -10 army","bad");player.army=Math.max(0,player.army-10)}
+		else log("nothing happened");
+	}
+	else if(act=="save"){
+		//saves the game. loading is not implemented. this is a museum piece
+		try{localStorage.setItem("uno-save","turn "+turn+", u were "+player.nm+". loading not implemented, just remember it");log("saved to ur browser. there is no load button")}
+		catch(e){log("save failed. honestly expected")}
+	}
+
+	aiTurn();
+	turn=turn+1;
+	if(turn>maxturns){endGame(null);return}
+	startTurn();
+}
+
+function aiTurn(){
+	//ai just does random stuff, no strategy, no thinking, nothing
+	var keys=Object.keys(countries);
+	for(var i=0;i<keys.length;i++){
+		var c=countries[keys[i]];
+		if(!c||c===player||c.dead==true||player.dead==true)continue;
+		var r=Math.random();
+		if(r<0.05&&c.allies.indexOf(player.nm)>=0){
+			//betrayal. allies were a mistake
+			log(c.nm+" was ur ally. was.","bad");
+			c.allies.splice(c.allies.indexOf(player.nm),1);
+			var pi=player.allies.indexOf(c.nm);if(pi>=0)player.allies.splice(pi,1);
+			if(attack(c,player)==true){kill(player);break}
+		}else if(r<0.4){
+			var targs=alive().filter(function(x){return x!==c&&x.dead==false&&c.allies.indexOf(x.nm)<0});
+			if(targs.length>0){
+				var t2=choice(targs);
+				if(attack(c,t2)==true){kill(t2);if(t2===player)break}
+			}
+		}else if(r<0.7&&c.money>10){build(c,Math.floor(c.money/4))}
+		else if(r<0.72&&c.money>=100){c.money=c.money-100;c.nukes=c.nukes+1;log("NEWS: "+c.nm+" bought a nuke. should be fine","news")}
+		else if(r<0.74&&c.nukes>0){
+			c.nukes=c.nukes-1;
+			log("NEWS: "+c.nm+" nuked "+player.nm+". rude","bad");
+			player.army=Math.floor(player.army*0.75);player.money=Math.floor(player.money*0.75);
+		}
+		//else do nothing, ai is lazy
+	}
+}
+
+function endGame(why){
+	if(why)log(why,player.dead?"bad":"");
+	over=true;
+	log("");log("GAME OVER");
+	if(player.dead==false){
+		log("u survived with army="+player.army+" money="+player.money,"good");
+		if(gotnuked>0)log("u nuked urself "+gotnuked+" time(s). legendary","uno");
+	}else log("u lost, better luck next time i guess","bad");
+	log("this has been uno-conquer, the bad old version. go play the real one instead");
+	var b=document.getElementById("btns");
+	b.innerHTML='<button id="again">play again (why)</button>';
+	document.getElementById("again").onclick=setupScreen;
+	var w=document.getElementById("world");if(w&&!player.dead)render2();
+}
+function render2(){ //render but it works after the game ended. dont ask
+	over=false;render();over=true;
+}
+
+setupScreen();
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@ point. v2 added more features. It did not add more quality.
 
 | | |
 |---|---|
-| **Play it** | `python3 uno-conquer.py` |
+| **Play it** | `python3 uno-conquer.py`, or open [`uno-conquer.html`](uno-conquer.html) in a browser |
 | **Play the real one** | [World Conqueror](https://github.com/Reedman27/World-conquer) |
 | **Read the license** | [UNO Reverse Public License v4.20](LICENSE) (you've been warned) |
 
@@ -73,7 +73,13 @@ one of:
 | `help` | Get no help, lose the turn |
 | `exit` | Rage quit |
 
-Typing anything else loses you the turn. Survive 30 turns to win, sort of, or
+**Browser edition.** `uno-conquer.html` is the same game as a web page from
+1999 (starry background, marquee, fake visitor counter). Pick a target and an
+amount, then click a command. Your UNO card is played by a checkbox you tick in
+advance, because popups are scary. Save writes to your browser, and there is
+still no load.
+
+In the terminal, typing anything else loses you the turn. Survive 30 turns to win, sort of, or
 be the last country standing to win with no trophy.
 
 ---
