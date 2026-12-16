@@ -1,5 +1,7 @@
 # UNO-CONQUER
 
+> **If you are reading this on Forgejo, you cannot commit or do anything here, as these repositories are mirrors. Go to [https://github.com/Reedman27/uno-conquer](https://github.com/Reedman27/uno-conquer) instead.**
+
 [![License: UNO Reverse Public License](https://img.shields.io/badge/license-UNO%20Reverse%20v4.20-red.svg)](LICENSE)
 ![Python 3](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
 ![Quality: jank](https://img.shields.io/badge/quality-certified%20jank-orange)
